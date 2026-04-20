@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orologio Solare - Ora Civile</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        .time {
+            font-size: 4.5rem;
+            font-weight: bold;
+            color: #e74c3c;
+            margin: 20px 0;
+            letter-spacing: 4px;
+        }
+        .timezone {
+            font-size: 1.3rem;
+            color: #34495e;
+            margin-bottom: 20px;
+        }
+        .coords {
+            font-size: 1rem;
+            color: #7f8c8d;
+            margin: 15px 0;
+        }
+        select, input {
+            padding: 10px;
+            margin: 10px;
+            font-size: 1rem;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .note {
+            font-size: 0.95rem;
+            color: #555;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 id="title">Orologio Solare - Ora Civile</h1>
+        
+        <div class="coords">
+            <label for="lat">Latitudine:</label>
+            <input type="number" id="lat" step="0.0001" value="41.0684">
+            
+            <label for="lon">Longitudine:</label>
+            <input type="number" id="lon" step="0.0001" value="14.8532">
+        </div>
+
+        <div>
+            <label for="language">Lingua / Language:</label>
+            <select id="language" onchange="changeLanguage()">
+                <option value="it">Italiano</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+
+        <button onclick="updateTime()">Aggiorna Ora</button>
+
+        <div class="time" id="time">--:--:--</div>
+        <div class="timezone" id="timezone">CEST (UTC+2)</div>
+
+        <div class="note" id="note">
+            L'ora mostrata è l'ora civile locale della località selezionata.<br>
+            Potrebbe differire dall'orologio del tuo dispositivo a causa del fuso orario.
+        </div>
+    </div>
+
+    <script>
+        let currentLang = 'it';
+
+        const translations = {
+            it: {
+                title: "Orologio Solare - Ora Civile",
+                updateBtn: "Aggiorna Ora",
+                note: "L'ora mostrata è l'ora civile locale della località selezionata.<br>Potrebbe differire dall'orologio del tuo dispositivo a causa del fuso orario."
+            },
+            en: {
+                title: "Solar Clock - Civil Time",
+                updateBtn: "Update Time",
+                note: "The displayed time is the local civil time of the selected location.<br>It may differ from your device's clock due to the time zone."
+            }
+        };
+
+        function changeLanguage() {
+            currentLang = document.getElementById('language').value;
+            document.getElementById('title').textContent = translations[currentLang].title;
+            document.querySelector('button').textContent = translations[currentLang].updateBtn;
+            document.getElementById('note').innerHTML = translations[currentLang].note;
+            updateTime();
+        }
+
+        function getTimezoneName(offset) {
+            const now = new Date();
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            const localTime = new Date(utc + (offset * 3600000));
+            
+            // Rileva se è CEST o CET (per Europa/Roma è semplice)
+            const month = now.getUTCMonth();
+            const day = now.getUTCDate();
+            // Approssimazione DST Europa (ultima domenica marzo → ultima domenica ottobre)
+            const isDST = (month > 2 && month < 9) || 
+                         (month === 2 && day >= 25) || 
+                         (month === 9 && day < 25);
+            
+            if (Math.abs(offset - 2) < 0.1) return isDST ? "CEST (UTC+2)" : "CET (UTC+1)";
+            if (Math.abs(offset - 1) < 0.1) return "CET (UTC+1)";
+            return `UTC${offset >= 0 ? '+' : ''}${offset}`;
+        }
+
+        function updateTime() {
+            const lat = parseFloat(document.getElementById('lat').value);
+            const lon = parseFloat(document.getElementById('lon').value);
+
+            // Calcolo offset fuso orario approssimativo in base alla longitudine
+            const offsetHours = Math.round(lon / 15);
+
+            const now = new Date();
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            const localTime = new Date(utc + (offsetHours * 3600000));
+
+            const hours = String(localTime.getUTCHours()).padStart(2, '0');
+            const minutes = String(localTime.getUTCMinutes()).padStart(2, '0');
+            const seconds = String(localTime.getUTCSeconds()).padStart(2, '0');
+
+            document.getElementById('time').textContent = `${hours}:${minutes}:${seconds}`;
+            document.getElementById('timezone').textContent = getTimezoneName(offsetHours);
+        }
+
+        // Aggiorna ogni secondo
+        setInterval(updateTime, 1000);
+
+        // Prima visualizzazione
+        window.onload = () => {
+            updateTime();
+        };
+    </script>
+</body>
+</html>
